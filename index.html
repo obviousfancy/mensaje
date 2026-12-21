@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Para ti ✨</title>
+<style>
+  :root {
+    --bg1: #1b1530;
+    --bg2: #3a2150;
+    --gold: #f3d9a4;
+    --text: #2b2236;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Georgia", "Times New Roman", serif;
+    background: radial-gradient(ellipse at top, var(--bg2), var(--bg1) 70%);
+    color: #fff;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* Estrellitas de fondo */
+  .stars { position: fixed; inset: 0; pointer-events: none; }
+  .stars i {
+    position: absolute; width: 3px; height: 3px; border-radius: 50%;
+    background: var(--gold); opacity: 0;
+    animation: twinkle var(--d) ease-in-out infinite var(--delay);
+  }
+  @keyframes twinkle { 0%,100% { opacity: 0; transform: scale(.6);} 50% { opacity: .9; transform: scale(1.2);} }
+
+  /* Pantalla inicial */
+  .gate { text-align: center; padding: 24px; transition: opacity .6s, transform .6s; }
+  .gate.hide { opacity: 0; transform: scale(.96); pointer-events: none; }
+  .gate p { font-size: 1.05rem; letter-spacing: .08em; color: var(--gold); margin-bottom: 22px; opacity: .85; }
+  .gate button {
+    font: inherit; font-size: 1.05rem; color: var(--gold);
+    background: transparent; border: 1px solid var(--gold); border-radius: 999px;
+    padding: 14px 34px; cursor: pointer; letter-spacing: .05em;
+    transition: background .3s, color .3s;
+  }
+  .gate button:hover { background: var(--gold); color: var(--bg1); }
+
+  /* Notificación */
+  .toast {
+    position: fixed; top: 18px; left: 50%;
+    width: min(92vw, 400px);
+    transform: translate(-50%, -160%);
+    background: rgba(255,255,255,.96);
+    color: var(--text);
+    border-radius: 20px;
+    padding: 16px 18px;
+    display: flex; gap: 14px; align-items: center;
+    box-shadow: 0 18px 50px rgba(0,0,0,.45), 0 0 0 1px rgba(243,217,164,.5);
+    transition: transform .8s cubic-bezier(.2,1.3,.4,1);
+    cursor: pointer;
+  }
+  .toast.show { transform: translate(-50%, 0); }
+  .toast .icon {
+    flex: none; width: 46px; height: 46px; border-radius: 13px;
+    background: linear-gradient(135deg, #f3d9a4, #e0a96d);
+    display: grid; place-items: center; font-size: 24px;
+  }
+  .toast .icon span { display: inline-block; transform-origin: top center; }
+  .toast.show .icon span { animation: ring 1.2s ease-in-out .3s 2; }
+  @keyframes ring {
+    0%,100% { transform: rotate(0); } 20% { transform: rotate(18deg);} 40% { transform: rotate(-16deg);}
+    60% { transform: rotate(10deg);} 80% { transform: rotate(-6deg);}
+  }
+  .toast small { display: block; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: #9a8aa8; margin-bottom: 2px; }
+  .toast b { display: block; font-size: 1.12rem; line-height: 1.25; }
+  .toast em { display: block; font-style: normal; font-size: .92rem; color: #5b4d68; margin-top: 3px; }
+
+  /* Mensaje tras cerrar */
+  .after { position: fixed; bottom: 36px; width: 100%; text-align: center; color: var(--gold);
+    opacity: 0; transition: opacity 1.5s 1s; font-size: .95rem; letter-spacing: .06em; }
+  .after.show { opacity: .8; }
+</style>
+</head>
+<body>
+
+<div class="stars" id="stars"></div>
+
+<div class="gate" id="gate">
+  <p>Tienes una notificación ✨</p>
+  <button id="open">Abrir</button>
+</div>
+
+<div class="toast" id="toast" role="alert">
+  <div class="icon"><span>🔔</span></div>
+  <div>
+    <small>Para ti · ahora</small>
+    <b id="title"></b>
+    <em id="body"></em>
+  </div>
+</div>
+
+<div class="after" id="after"></div>
+
+<script>
+/* ====== EDITA AQUÍ TU MENSAJE ====== */
+const MENSAJE = {
+  titulo: "Eres una campeona 🏆",
+  cuerpo: "Lo que haces, lo haces con clase. Que hoy te vaya increíble.",
+  final:  "Feliz Navidad ✨"
+};
+/* =================================== */
+
+document.getElementById('title').textContent = MENSAJE.titulo;
+document.getElementById('body').textContent  = MENSAJE.cuerpo;
+document.getElementById('after').textContent = MENSAJE.final;
+
+// Estrellitas
+const stars = document.getElementById('stars');
+for (let i = 0; i < 60; i++) {
+  const s = document.createElement('i');
+  s.style.left = Math.random()*100 + '%';
+  s.style.top  = Math.random()*100 + '%';
+  s.style.setProperty('--d', (2 + Math.random()*4) + 's');
+  s.style.setProperty('--delay', (Math.random()*4) + 's');
+  stars.appendChild(s);
+}
+
+// Campanitas navideñas con Web Audio (sin archivos externos)
+function campanitas() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ctx = new AC();
+  const master = ctx.createGain();
+  master.gain.value = 0.5;
+  master.connect(ctx.destination);
+
+  function campana(freq, t, vol = 0.35) {
+    // Parciales inarmónicos = timbre metálico de campana
+    [1, 2.76, 5.4, 8.93].forEach((ratio, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.value = freq * ratio;
+      const v = vol / (i * 1.8 + 1);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(v, t + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 2.2 / (i * 0.6 + 1));
+      o.connect(g); g.connect(master);
+      o.start(t); o.stop(t + 2.4);
+    });
+  }
+
+  // "Jingle Bells" (inicio): E E E, E E E, E G C D E
+  const E = 659.25, G = 783.99, C = 523.25, D = 587.33, F = 698.46;
+  const notas = [
+    [E,0],[E,.28],[E,.56],
+    [E,1.0],[E,1.28],[E,1.56],
+    [E,2.0],[G,2.28],[C,2.62],[D,2.9],[E,3.25]
+  ];
+  const t0 = ctx.currentTime + 0.05;
+  notas.forEach(([f, dt]) => campana(f * 2, t0 + dt * 0.9, 0.22));
+  // Brillito final
+  [C*4, E*4, G*4].forEach((f, i) => campana(f, t0 + 4.3 + i * 0.12, 0.12));
+}
+
+const gate = document.getElementById('gate');
+const toast = document.getElementById('toast');
+const after = document.getElementById('after');
+
+document.getElementById('open').addEventListener('click', () => {
+  gate.classList.add('hide');
+  setTimeout(() => {
+    toast.classList.add('show');
+    try { campanitas(); } catch (e) {}
+    if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
+    after.classList.add('show');
+  }, 500);
+});
+
+toast.addEventListener('click', () => {
+  toast.classList.remove('show');
+  setTimeout(() => toast.classList.add('show'), 4000); // vuelve a aparecer
+});
+</script>
+</body>
+</html>
