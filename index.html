@@ -76,6 +76,40 @@
   .after { position: fixed; bottom: 36px; width: 100%; text-align: center; color: var(--gold);
     opacity: 0; transition: opacity 1.5s 1s; font-size: .95rem; letter-spacing: .06em; }
   .after.show { opacity: .8; }
+
+  /* App de mensajes estilo iPhone */
+  .phone-wrap { position: fixed; inset: 0; display: grid; place-items: center;
+    background: rgba(10,6,20,.6); backdrop-filter: blur(6px);
+    opacity: 0; pointer-events: none; transition: opacity .5s; z-index: 10; }
+  .phone-wrap.open { opacity: 1; pointer-events: auto; }
+  .phone { width: min(100vw, 390px); height: min(100dvh, 780px); background: #fff; color: #000;
+    border-radius: 44px; overflow: hidden; display: flex; flex-direction: column;
+    box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 8px #14101c, 0 0 0 9px #3b3350;
+    transform: translateY(40px) scale(.96); transition: transform .6s cubic-bezier(.2,1,.3,1);
+    font-family: -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; }
+  .phone-wrap.open .phone { transform: none; }
+  @media (max-width: 420px) { .phone { border-radius: 0; box-shadow: none; height: 100dvh; } }
+  .bar { padding: 14px 14px 10px; background: rgba(246,246,248,.95); border-bottom: 1px solid #d8d8dc;
+    display: flex; align-items: center; justify-content: space-between; }
+  .bar .back { color: #0a84ff; font-size: 1.05rem; cursor: pointer; border: 0; background: none; padding: 6px; font-family: inherit; }
+  .bar .who { text-align: center; position: absolute; left: 50%; transform: translateX(-50%); }
+  .bar .av { width: 38px; height: 38px; border-radius: 50%; margin: 0 auto 2px;
+    background: linear-gradient(135deg,#f3d9a4,#e0a96d); display: grid; place-items: center; font-size: 18px; }
+  .bar .who span { font-size: .72rem; color: #333; }
+  .bar { position: relative; min-height: 68px; }
+  .chat { flex: 1; overflow-y: auto; padding: 16px 12px; display: flex; flex-direction: column; gap: 6px; background: #fff; }
+  .stamp { text-align: center; font-size: .7rem; color: #8a8a8e; margin-bottom: 8px; }
+  .bubble { max-width: 78%; padding: 9px 14px; border-radius: 20px; background: #e9e9eb;
+    font-size: 1rem; line-height: 1.32; align-self: flex-start; border-bottom-left-radius: 6px;
+    animation: pop .35s cubic-bezier(.2,1.4,.4,1); transform-origin: left bottom; }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .typing { align-self: flex-start; background: #e9e9eb; border-radius: 20px; border-bottom-left-radius: 6px;
+    padding: 12px 16px; display: flex; gap: 4px; }
+  .typing i { width: 7px; height: 7px; border-radius: 50%; background: #9a9aa0; animation: dot 1.1s infinite; }
+  .typing i:nth-child(2){ animation-delay:.15s } .typing i:nth-child(3){ animation-delay:.3s }
+  @keyframes dot { 0%,60%,100% { opacity:.3; transform: translateY(0);} 30% { opacity:1; transform: translateY(-3px);} }
+  .input { padding: 8px 12px 18px; background: #fff; border-top: 1px solid #eee; }
+  .input div { border: 1px solid #d1d1d6; border-radius: 20px; padding: 8px 14px; color: #b0b0b5; font-size: .95rem; }
 </style>
 </head>
 <body>
@@ -98,12 +132,33 @@
 
 <div class="after" id="after"></div>
 
+<div class="phone-wrap" id="phoneWrap">
+  <div class="phone">
+    <div class="bar">
+      <button class="back" id="back">‹ Mensajes</button>
+      <div class="who"><div class="av">✨</div><span id="contacto"></span></div>
+      <span style="width:70px"></span>
+    </div>
+    <div class="chat" id="chat"><div class="stamp">Hoy</div></div>
+    <div class="input"><div>iMessage</div></div>
+  </div>
+</div>
+
 <script>
 /* ====== EDITA AQUÍ TU MENSAJE ====== */
 const MENSAJE = {
   titulo: "Llega con bien a casa, mi vida",
-  cuerpo: "Cuídate mucho en el camino, Estefanía, y avísame cuando llegues, ¿sí?",
-  final:  "Feliz Navidad ✨"
+  cuerpo: "Toca para leer el mensaje completo",
+  final:  "Feliz Navidad ✨",
+  contacto: "Para Estefanía",
+  chat: [
+    "Llega con bien a casa, mi vida 🤍",
+    "Cuídate mucho en el camino, Estefanía.",
+    "Y quiero que recuerdes algo: lo estás haciendo mejor de lo que crees.",
+    "Todo el esfuerzo de este año sí valió la pena, y lo que viene va a ser todavía más bonito para ti.",
+    "Descansa, disfruta a los tuyos y sonríe mucho. Te lo mereces.",
+    "Feliz Navidad ✨"
+  ]
 };
 /* =================================== */
 
@@ -172,9 +227,47 @@ document.getElementById('open').addEventListener('click', () => {
   }, 500);
 });
 
+document.getElementById('contacto').textContent = MENSAJE.contacto;
+const phoneWrap = document.getElementById('phoneWrap');
+const chat = document.getElementById('chat');
+let chatStarted = false;
+
+function pop() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    window._pc = window._pc || new AC();
+    const c = window._pc, t = c.currentTime;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(1100, t); o.frequency.exponentialRampToValueAtTime(1500, t + .08);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.12, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .35);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + .4);
+  } catch (e) {}
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+async function escribir() {
+  chatStarted = true;
+  await wait(700);
+  for (const texto of MENSAJE.chat) {
+    const t = document.createElement('div');
+    t.className = 'typing'; t.innerHTML = '<i></i><i></i><i></i>';
+    chat.appendChild(t); chat.scrollTop = chat.scrollHeight;
+    await wait(900 + Math.min(texto.length * 18, 1400));
+    t.remove();
+    const b = document.createElement('div');
+    b.className = 'bubble'; b.textContent = texto;
+    chat.appendChild(b); pop(); chat.scrollTop = chat.scrollHeight;
+    await wait(500);
+  }
+}
+
 toast.addEventListener('click', () => {
   toast.classList.remove('show');
-  setTimeout(() => toast.classList.add('show'), 4000); // vuelve a aparecer
+  phoneWrap.classList.add('open');
+  if (!chatStarted) escribir();
+});
+document.getElementById('back').addEventListener('click', () => {
+  phoneWrap.classList.remove('open');
 });
 </script>
 </body>
